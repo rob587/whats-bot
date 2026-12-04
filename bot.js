@@ -81,3 +81,48 @@ const generateReply = async (context) => {
 
   return completion.choices[0]?.message?.content?.trim() ?? "dundol";
 };
+
+const client = new Client({
+  authStrategy: new LocalAuth(),
+  puppeteer: { headless: true },
+});
+
+client.on("qr", (qr) => {
+  console.log("📱 Scannerizza il QR code con WhatsApp:");
+  qrcode.generate(qr, { small: true });
+});
+
+client.on("ready", () => {
+  console.log("✅ Bot pronto e in ascolto");
+});
+
+client.on("message", async (msg) => {
+  // solo messaggi di gruppo
+  if (!msg.from.endsWith("@g.us")) return;
+
+  const chat = await msg.getChat();
+
+  // solo il gruppo target
+  if (chat.name !== TARGET_GROUP_NAME) return;
+
+  // solo se vieni taggato
+  const mentionedIds = msg.mentionedIds ?? [];
+  const tagged = mentionedIds.some((id) => id.includes(YOUR_NUMBER));
+  if (!tagged) return;
+
+  console.log(`📨 Taggato in "${chat.name}" — genero risposta...`);
+
+  try {
+    const context = await getLastMessages(chat, 10);
+    const reply = await generateReply(context);
+
+    await randomDelay();
+    await chat.sendMessage(reply);
+
+    console.log(`✉️  Risposto: "${reply}"`);
+  } catch (err) {
+    console.error("❌ Errore:", err.message);
+  }
+});
+
+client.initialize();
