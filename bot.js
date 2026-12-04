@@ -51,3 +51,33 @@ Quando rispondi devi:
 - Essere divertente e nonsense, nello stile del gruppo
 - NON spiegare le parole, usale e basta
 - Rispondere in italiano siciliano/informale`;
+
+const randomDelay = (min = 2000, max = 5000) =>
+  new Promise((res) =>
+    setTimeout(res, Math.floor(Math.random() * (max - min + 1)) + min),
+  );
+
+const getLastMessages = async (chat, limit = 10) => {
+  const messages = await chat.fetchMessages({ limit });
+  return messages
+    .filter((m) => !m.fromMe)
+    .map((m) => `${m._data.notifyName ?? "Utente"}: ${m.body}`)
+    .join("\n");
+};
+
+const generateReply = async (context) => {
+  const completion = await groq.chat.completions.create({
+    model: "openai/gpt-oss-20b",
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: `Contesto degli ultimi messaggi del gruppo:\n${context}\n\nRispondi in modo breve e nonsense usando il vocabolario del gruppo.`,
+      },
+    ],
+    max_tokens: 100,
+    temperature: 1.2,
+  });
+
+  return completion.choices[0]?.message?.content?.trim() ?? "dundol";
+};
